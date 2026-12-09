@@ -105,7 +105,7 @@ function App() {
       </header>
 
       <main className="main-content">
-        <div className="chat-container">
+        <div className="chat-container" role="log" aria-label="Conversation">
           {messages.length === 0 ? (
             <div className="empty-state">
               <Sparkles size={48} />
@@ -118,7 +118,7 @@ function App() {
           {isLoading && (
             <div className="message-wrapper model">
               <div className="message-avatar"><Sparkles size={20} /></div>
-              <div className="message-content glass" style={{ animation: 'pulse 1.5s infinite ease-in-out' }}>
+              <div className="message-content glass" role="status" style={{ animation: 'pulse 1.5s infinite ease-in-out' }}>
                 Thinking...
               </div>
             </div>

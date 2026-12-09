@@ -78,3 +78,8 @@ it('treats blank model output as a failed turn', async () => {
   await screen.findByText('ok');
   expect(mocks.generate.mock.calls[1][0].contents).toHaveLength(1);
 });
+
+it('exposes an accessible conversation log', () => {
+  render(<App />);
+  expect(screen.getByRole('log', {name: 'Conversation'})).toBeTruthy();
+});
