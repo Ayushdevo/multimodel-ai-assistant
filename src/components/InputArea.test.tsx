@@ -53,3 +53,9 @@ it('allows replacing an attachment with another file of the same name', () => {
   fireEvent.click(screen.getByRole('button', {name: 'Send message'}));
   expect(send).toHaveBeenCalledWith('', replaced);
 });
+
+it('exposes a named image picker and disables it during generation', () => {
+  render(<InputArea onSendMessage={vi.fn()} disabled />);
+  const button = screen.getByRole('button', {name: 'Upload image'}) as HTMLButtonElement;
+  expect(button.disabled).toBe(true);
+});

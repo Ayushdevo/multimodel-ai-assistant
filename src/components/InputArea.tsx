@@ -26,6 +26,7 @@ export const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled })
 
   useEffect(() => () => {
     if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    previewUrl.current = null;
   }, []);
 
   const removeImage = () => {
@@ -90,6 +91,7 @@ export const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled })
           onClick={() => fileInputRef.current?.click()}
           disabled={disabled}
           title="Upload image"
+          aria-label="Upload image"
         >
           <ImageIcon size={20} />
         </button>
