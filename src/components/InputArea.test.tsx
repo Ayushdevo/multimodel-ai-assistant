@@ -40,3 +40,16 @@ it('rejects invalid images without submitting them', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
   expect(send).not.toHaveBeenCalled();
 });
+
+it('allows replacing an attachment with another file of the same name', () => {
+  const send = vi.fn();
+  const { container } = render(<InputArea onSendMessage={send} disabled={false} />);
+  const input = container.querySelector('input')!;
+  const first = new File(['one'], 'photo.png', {type: 'image/png'});
+  const replaced = new File(['two'], 'photo.png', {type: 'image/png'});
+  fireEvent.change(input, {target: {files: [first]}});
+  expect(input.value).toBe('');
+  fireEvent.change(input, {target: {files: [replaced]}});
+  fireEvent.click(screen.getByRole('button', {name: 'Send message'}));
+  expect(send).toHaveBeenCalledWith('', replaced);
+});

@@ -39,6 +39,8 @@ export const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled })
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || disabled) return;
+    // Keep the File in state, but let the same path trigger change again.
+    e.currentTarget.value = '';
     try {
       validateImage(file);
       const url = URL.createObjectURL(file);
