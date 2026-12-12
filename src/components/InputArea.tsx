@@ -51,7 +51,6 @@ export const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled })
       setImagePreview(url);
       setImageError('');
     } catch (error) {
-      removeImage();
       setImageError(error instanceof Error ? error.message : 'Could not attach image.');
     }
   };
@@ -79,7 +78,7 @@ export const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled })
       {imagePreview && (
         <div className="image-preview-container">
           <img src={imagePreview} alt="Preview" className="image-preview" />
-          <button type="button" className="remove-image-btn" onClick={removeImage} disabled={disabled} aria-label="Remove image">
+          <button type="button" className="remove-image-btn" onClick={() => { removeImage(); setImageError(''); }} disabled={disabled} aria-label="Remove image">
             <X size={16} />
           </button>
         </div>

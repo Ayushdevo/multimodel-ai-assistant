@@ -59,3 +59,19 @@ it('exposes a named image picker and disables it during generation', () => {
   const button = screen.getByRole('button', {name: 'Upload image'}) as HTMLButtonElement;
   expect(button.disabled).toBe(true);
 });
+
+
+it('keeps the last valid attachment when a replacement is rejected', () => {
+  const send = vi.fn();
+  const { container } = render(<InputArea onSendMessage={send} disabled={false} />);
+  const input = container.querySelector('input')!;
+  const good = new File(['one'], 'photo.png', {type: 'image/png'});
+  const bad = new File(['two'], 'photo.svg', {type: 'image/svg+xml'});
+  fireEvent.change(input, {target: {files: [good]}});
+  fireEvent.change(input, {target: {files: [bad]}});
+  expect(screen.getByRole('alert').textContent).toContain('Choose');
+  expect(screen.getByAltText('Preview').getAttribute('src')).toBe('blob:1');
+  expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', {name: 'Send message'}));
+  expect(send).toHaveBeenCalledWith('', good);
+});
