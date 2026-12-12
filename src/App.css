@@ -101,3 +101,7 @@
   padding: 1rem;
   background: linear-gradient(to top, var(--bg-color) 80%, transparent);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .thinking-status { animation: pulse 1.5s infinite ease-in-out; }
+}

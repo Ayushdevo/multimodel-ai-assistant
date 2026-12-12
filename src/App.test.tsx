@@ -83,3 +83,15 @@ it('exposes an accessible conversation log', () => {
   render(<App />);
   expect(screen.getByRole('log', {name: 'Conversation'})).toBeTruthy();
 });
+
+it('avoids animated conversation scrolling when requested by the user', () => {
+  const matchMedia = vi.fn(() => ({matches: true}));
+  vi.stubGlobal('matchMedia', matchMedia);
+  try {
+    render(<App />);
+    expect(matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({behavior: 'instant'});
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

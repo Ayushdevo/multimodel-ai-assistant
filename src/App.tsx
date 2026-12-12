@@ -27,7 +27,8 @@ function App() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    messagesEndRef.current?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth' });
   };
 
   useEffect(() => {
@@ -118,7 +119,7 @@ function App() {
           {isLoading && (
             <div className="message-wrapper model">
               <div className="message-avatar"><Sparkles size={20} /></div>
-              <div className="message-content glass" role="status" style={{ animation: 'pulse 1.5s infinite ease-in-out' }}>
+              <div className="message-content glass thinking-status" role="status">
                 Thinking...
               </div>
             </div>
