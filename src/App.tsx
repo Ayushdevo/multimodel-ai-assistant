@@ -24,6 +24,14 @@ function App() {
       urls.clear();
     };
   }, []);
+  const clearConversation = () => {
+    if (requestActive.current) return;
+    conversation.current = [];
+    for (const url of imageUrls.current) URL.revokeObjectURL(url);
+    imageUrls.current.clear();
+    setMessages([]);
+  };
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -103,6 +111,8 @@ function App() {
     <div className="app-container">
       <header className="header">
         <h1><Sparkles className="logo-icon" size={24} /> Multimodal AI Assistant</h1>
+        {messages.length > 0 && <button type="button" className="clear-chat" onClick={clearConversation}
+          disabled={isLoading}>New chat</button>}
       </header>
 
       <main className="main-content">

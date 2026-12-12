@@ -95,3 +95,17 @@ it('avoids animated conversation scrolling when requested by the user', () => {
     vi.unstubAllGlobals();
   }
 });
+
+it('starts a fresh context and releases attachments when starting a new chat', async () => {
+  mocks.generate.mockResolvedValueOnce({response: {text: () => 'image response'}})
+    .mockResolvedValueOnce({response: {text: () => 'fresh response'}});
+  render(<App />);
+  fireEvent.click(screen.getByText('Image'));
+  await screen.findByText('image response');
+  fireEvent.click(screen.getByRole('button', {name: 'New chat'}));
+  expect(screen.queryByText('image response')).toBeNull();
+  expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:chat');
+  fireEvent.click(screen.getByText('Follow up'));
+  await screen.findByText('fresh response');
+  expect(mocks.generate.mock.calls[1][0].contents.map((turn: {role: string}) => turn.role)).toEqual(['user']);
+});

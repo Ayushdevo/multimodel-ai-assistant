@@ -105,3 +105,5 @@
 @media (prefers-reduced-motion: no-preference) {
   .thinking-status { animation: pulse 1.5s infinite ease-in-out; }
 }
+
+.clear-chat { margin-inline-start: auto; white-space: nowrap; }
