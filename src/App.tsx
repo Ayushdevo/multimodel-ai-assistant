@@ -8,12 +8,14 @@ import type { Part, Content } from '@google/generative-ai';
 import { validateImage } from './lib/attachments';
 import './App.css';
 
+const REQUEST_DEADLINE_MS = 45_000;
+
 function App() {
   const [messages, setMessages] = useState<MessageProps[]>([]);
   const [conversationId, setConversationId] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const conversation = useRef<Content[]>([]);
-  const requestActive = useRef(false);
+  const activeRequest = useRef<AbortController | null>(null);
   const mounted = useRef(true);
   const imageUrls = useRef(new Set<string>());
   useEffect(() => {
@@ -21,12 +23,14 @@ function App() {
     const urls = imageUrls.current;
     return () => {
       mounted.current = false;
+      activeRequest.current?.abort();
+      activeRequest.current = null;
       for (const url of urls) URL.revokeObjectURL(url);
       urls.clear();
     };
   }, []);
   const clearConversation = () => {
-    if (requestActive.current) return;
+    if (activeRequest.current) return;
     conversation.current = [];
     for (const url of imageUrls.current) URL.revokeObjectURL(url);
     imageUrls.current.clear();
@@ -46,8 +50,11 @@ function App() {
   }, [messages, isLoading]);
 
   const handleSendMessage = async (text: string, imageFile: File | null) => {
-    if (requestActive.current || (!text.trim() && !imageFile) || !mounted.current) return;
-    requestActive.current = true;
+    if (activeRequest.current || (!text.trim() && !imageFile) || !mounted.current) return;
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    let timeout: ReturnType<typeof window.setTimeout> | undefined;
+    const isCurrent = () => mounted.current && activeRequest.current === controller;
     setIsLoading(true);
     try {
       let imageUrl: string | undefined;
@@ -73,7 +80,7 @@ function App() {
       
       if (imageFile) {
         const imagePart = await fileToGenerativePart(imageFile);
-        if (!mounted.current) return;
+        if (!isCurrent()) return;
         contents.push(imagePart);
       }
 
@@ -83,10 +90,14 @@ function App() {
       }
 
       const turn: Content = { role: 'user', parts: contents };
-      const result = await model.generateContent({ contents: [...conversation.current, turn] });
+      timeout = window.setTimeout(() => controller.abort('timeout'), REQUEST_DEADLINE_MS);
+      const result = await model.generateContent(
+        { contents: [...conversation.current, turn] }, { signal: controller.signal },
+      );
+      controller.signal.throwIfAborted();
       const responseText = result.response.text().trim();
       if (!responseText) throw new Error('The model returned no text.');
-      if (!mounted.current) return;
+      if (!isCurrent()) return;
       conversation.current = [...conversation.current, turn,
         { role: 'model', parts: [{ text: responseText }] }].slice(-20);
 
@@ -96,16 +107,23 @@ function App() {
         content: responseText || 'I could not generate a response.',
       };
 
-      if (mounted.current) setMessages((prev) => [...prev, modelMessage]);
+      setMessages((prev) => [...prev, modelMessage]);
     } catch {
-      const errorMessage: MessageProps = {
-        id: crypto.randomUUID(), role: 'model',
-        content: '**Error:** Request failed. Check your API key, connection and image, then try again.',
-      };
-      if (mounted.current) setMessages((prev) => [...prev, errorMessage]);
+      if (isCurrent()) {
+        const errorMessage: MessageProps = {
+          id: crypto.randomUUID(), role: 'model',
+          content: controller.signal.reason === 'timeout'
+            ? '**Error:** The request timed out. Try sending your message again.'
+            : '**Error:** Request failed. Check your API key, connection and image, then try again.',
+        };
+        setMessages((prev) => [...prev, errorMessage]);
+      }
     } finally {
-      requestActive.current = false;
-      if (mounted.current) setIsLoading(false);
+      window.clearTimeout(timeout);
+      if (isCurrent()) {
+        activeRequest.current = null;
+        setIsLoading(false);
+      }
     }
   };
 

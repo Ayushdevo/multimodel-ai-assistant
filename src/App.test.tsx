@@ -109,3 +109,35 @@ it('starts a fresh context and releases attachments when starting a new chat', a
   await screen.findByText('fresh response');
   expect(mocks.generate.mock.calls[1][0].contents.map((turn: {role: string}) => turn.role)).toEqual(['user']);
 });
+
+it('times out a stalled request and allows the next message', async () => {
+  vi.useFakeTimers();
+  try {
+    mocks.generate.mockImplementationOnce((_request, options) => new Promise((_resolve, reject) => {
+      options?.signal.addEventListener('abort', () => reject(new Error('request aborted')));
+    })).mockResolvedValueOnce({ response: { text: () => 'reply after timeout' } });
+
+    render(<App />);
+    fireEvent.click(screen.getByText('Send twice'));
+    expect(screen.getByRole('status').textContent).toBe('Thinking...');
+    await act(async () => vi.advanceTimersByTimeAsync(45_000));
+    expect(screen.getByText(/The request timed out/)).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+    fireEvent.click(screen.getByText('Follow up'));
+    await act(async () => {});
+    expect(screen.getByText('reply after timeout')).toBeTruthy();
+    expect(mocks.generate).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('aborts the provider request on unmount', () => {
+  mocks.generate.mockReturnValue(new Promise(() => {}));
+  const { unmount } = render(<App />);
+  fireEvent.click(screen.getByText('Send twice'));
+  const options = mocks.generate.mock.calls[0][1];
+  expect(options?.signal?.aborted).toBe(false);
+  unmount();
+  expect(options.signal.aborted).toBe(true);
+});
