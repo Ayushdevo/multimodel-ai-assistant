@@ -10,6 +10,7 @@ import './App.css';
 
 function App() {
   const [messages, setMessages] = useState<MessageProps[]>([]);
+  const [conversationId, setConversationId] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const conversation = useRef<Content[]>([]);
   const requestActive = useRef(false);
@@ -30,6 +31,7 @@ function App() {
     for (const url of imageUrls.current) URL.revokeObjectURL(url);
     imageUrls.current.clear();
     setMessages([]);
+    setConversationId(previous => previous + 1);
   };
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -138,7 +140,7 @@ function App() {
         </div>
 
         <div className="input-container-wrapper">
-          <InputArea onSendMessage={handleSendMessage} disabled={isLoading} />
+          <InputArea key={conversationId} onSendMessage={handleSendMessage} disabled={isLoading} />
         </div>
       </main>
     </div>
