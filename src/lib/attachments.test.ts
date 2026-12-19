@@ -24,3 +24,21 @@ describe('image attachments', () => {
     else await expect(promise).rejects.toThrow();
   });
 });
+
+
+describe('image data URL integrity', () => {
+  it.each([
+    'data:image/jpeg;base64,eA==',
+    'data:image/png,not-base64',
+    'data:image/png;base64,!!!!',
+    'data:image/png;base64,e',
+  ])('rejects mismatched or malformed data URL %s', async (result) => {
+    class Reader {
+      result = result;
+      onload?: () => void;
+      readAsDataURL() { this.onload?.(); }
+    }
+    vi.stubGlobal('FileReader', Reader);
+    await expect(readImage(new File(['x'], 'test.png', {type:'image/png'}))).rejects.toThrow('image data');
+  });
+});

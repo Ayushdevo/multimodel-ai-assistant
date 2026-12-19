@@ -15,7 +15,11 @@ export function readImage(file: File): Promise<string> {
     reader.onabort = () => reject(new Error('Image reading was cancelled.'));
     reader.onload = () => {
       const result = reader.result;
-      if (typeof result !== 'string' || !result.startsWith('data:') || !result.includes(',') || !result.split(',')[1]) {
+      // The SDK receives base64 bytes separately from their MIME type. Reject
+      // data URLs that do not encode the selected image or are malformed.
+      const match = typeof result === 'string' && /^data:([^;,]+);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(result);
+      if (!match || match[1].toLowerCase() !== file.type.toLowerCase() ||
+          match[2].length % 4 !== 0 || match[2].replace(/=+$/, '').length % 4 === 1) {
         reject(new Error('Could not read image data.'));
         return;
       }
@@ -24,3 +28,4 @@ export function readImage(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
+
